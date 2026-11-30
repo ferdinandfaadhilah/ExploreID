@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { divIcon } from "leaflet";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Destination } from "../data/destinations";
@@ -20,7 +21,7 @@ function FitRoute({ target, origin }: { target: Coordinates; origin: Coordinates
           [originLat, originLng],
           [targetLat, targetLng],
         ],
-        { padding: [44, 44], maxZoom: 9 }
+        { padding: [56, 56], maxZoom: 9 }
       );
     } else {
       map.setView([targetLat, targetLng], 9);
@@ -30,14 +31,45 @@ function FitRoute({ target, origin }: { target: Coordinates; origin: Coordinates
   return null;
 }
 
+// Jenis garis rute: darat (biru tebal), udara (titik-titik), atau terhalang laut (abu-abu putus-putus).
+export type RouteLine = "ground" | "air" | "blocked";
+
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
 type RouteMiniMapProps = {
   destination: Destination;
   origin: Coordinates | null;
   originLabel: string;
+  line: RouteLine | null;
+  // Teks pada label di tengah rute, mis. "9 jam 30 mnt · 526 km".
+  bubble: string | null;
 };
 
-// Peta kecil: titik berangkat, destinasi, dan garis putus-putus di antaranya.
-export default function RouteMiniMap({ destination, origin, originLabel }: RouteMiniMapProps) {
+// Peta rute mini bergaya Google Maps: garis rute dengan label waktu di tengahnya.
+export default function RouteMiniMap({
+  destination,
+  origin,
+  originLabel,
+  line,
+  bubble,
+}: RouteMiniMapProps) {
+  const middle: Coordinates | null = origin
+    ? [(origin[0] + destination.position[0]) / 2, (origin[1] + destination.position[1]) / 2]
+    : null;
+
+  const bubbleIcon = useMemo(
+    () =>
+      bubble
+        ? divIcon({
+            className: "route-bubble-wrap",
+            html: `<div class="route-bubble route-bubble-${line ?? "ground"}">${escapeHtml(bubble)}</div>`,
+            iconSize: [0, 0],
+          })
+        : null,
+    [bubble, line]
+  );
+
   return (
     <MapContainer
       center={destination.position}
@@ -52,11 +84,35 @@ export default function RouteMiniMap({ destination, origin, originLabel }: Route
 
       <FitRoute target={destination.position} origin={origin} />
 
-      {origin && (
+      {origin && line === "ground" && (
+        <>
+          <Polyline
+            positions={[origin, destination.position]}
+            pathOptions={{ color: "#ffffff", weight: 10, opacity: 0.95, lineCap: "round" }}
+          />
+          <Polyline
+            positions={[origin, destination.position]}
+            pathOptions={{ color: "#2d6cdf", weight: 5, lineCap: "round" }}
+          />
+        </>
+      )}
+
+      {origin && line === "air" && (
         <Polyline
           positions={[origin, destination.position]}
-          pathOptions={{ color: "#e8833a", weight: 3, dashArray: "6 9" }}
+          pathOptions={{ color: "#2d6cdf", weight: 5, dashArray: "1 11", lineCap: "round" }}
         />
+      )}
+
+      {origin && line === "blocked" && (
+        <Polyline
+          positions={[origin, destination.position]}
+          pathOptions={{ color: "#8a97a3", weight: 3, dashArray: "6 9" }}
+        />
+      )}
+
+      {middle && bubbleIcon && (
+        <Marker position={middle} icon={bubbleIcon} interactive={false} keyboard={false} />
       )}
 
       {origin && (

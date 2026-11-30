@@ -122,9 +122,67 @@ const DotGrid = memo(function DotGrid() {
   );
 });
 
-// Pilih destinasi yang tersebar rata. Mulai dari jarak antar-pin yang lega,
-// lalu dirapatkan bertahap supaya lebih banyak destinasi ikut tampil.
-function pickPins(): Destination[] {
+// Angka acak yang berubah setiap halaman dibuka ulang (refresh / keluar lalu masuk lagi),
+// tapi tetap sama selama kunjungan agar pin tidak "loncat" saat pindah halaman.
+const SESSION_SEED = Math.floor(Math.random() * 2 ** 31);
+
+function seededRandom(seed: number) {
+  let state = seed >>> 0;
+
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+
+    let t = state;
+
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const regionOf = (item: Destination) => item.location.split(",").pop()?.trim() || "";
+
+// Bobot tiap destinasi: makin sesuai minat pengguna, makin besar peluangnya tampil.
+function buildWeights(recentlyViewed: number[], favorites: number[], personalized: boolean) {
+  const weights = new Map<number, number>();
+
+  if (!personalized) return weights;
+
+  const categoryInterest = new Map<string, number>();
+  const regionInterest = new Map<string, number>();
+
+  const addInterest = (id: number, weight: number) => {
+    const item = destinations.find((candidate) => candidate.id === id);
+
+    if (!item) return;
+
+    categoryInterest.set(item.category, (categoryInterest.get(item.category) || 0) + weight);
+    regionInterest.set(regionOf(item), (regionInterest.get(regionOf(item)) || 0) + weight);
+  };
+
+  // Yang terakhir dilihat bobotnya lebih besar; favorit dihitung kuat.
+  recentlyViewed.forEach((id, index) => addInterest(id, recentlyViewed.length - index));
+  favorites.forEach((id) => addInterest(id, 3));
+
+  for (const item of destinations) {
+    let weight =
+      1 +
+      (categoryInterest.get(item.category) || 0) * 0.9 +
+      (regionInterest.get(regionOf(item)) || 0) * 0.5;
+
+    if (favorites.includes(item.id)) weight += 3;
+    if (recentlyViewed.includes(item.id)) weight += 1.5;
+
+    weights.set(item.id, weight);
+  }
+
+  return weights;
+}
+
+// Pilih destinasi untuk pin: urutan diacak berbobot (sesuai minat), lalu dipilih yang
+// tersebar rata. Jarak antar-pin dilonggarkan bertahap supaya lebih banyak yang tampil.
+function pickPins(recentlyViewed: number[], favorites: number[], personalized: boolean): Destination[] {
   const inBounds = destinations.filter(
     (item) =>
       item.position[1] > LON_MIN + 0.8 &&
@@ -133,13 +191,44 @@ function pickPins(): Destination[] {
       item.position[0] > LAT_MIN + 0.4
   );
 
-  const goal = Math.min(MAX_PINS, inBounds.length);
+  const random = seededRandom(SESSION_SEED);
+  const weights = buildWeights(recentlyViewed, favorites, personalized);
+
+  // Setiap kunjungan, tiap destinasi punya peluang tampil: dasarnya 60%, naik sesuai minat
+  // pengguna (yang sangat diminati hampir selalu tampil). Hasilnya pin berganti-ganti
+  // antar-kunjungan, tapi tetap condong ke destinasi yang disukai.
+  const rolls = inBounds.map((item) => {
+    const weight = weights.get(item.id) ?? 1;
+
+    return { item, roll: random(), keep: Math.min(1, 0.6 + 0.12 * (weight - 1)) };
+  });
+
+  const survivors = rolls.filter((entry) => entry.roll < entry.keep);
+
+  // Jaga agar peta tidak sepi: jika terlalu sedikit yang lolos, tambahkan dari sisanya.
+  const minimum = Math.min(10, inBounds.length);
+
+  if (survivors.length < minimum) {
+    const rest = rolls
+      .filter((entry) => entry.roll >= entry.keep)
+      .sort((x, y) => x.roll - x.keep - (y.roll - y.keep));
+
+    survivors.push(...rest.slice(0, minimum - survivors.length));
+  }
+
+  // Urutan: yang paling sesuai minat didahulukan, sisanya acak.
+  const ordered = survivors
+    .map((entry) => ({ item: entry.item, key: (weights.get(entry.item.id) ?? 1) * 0.35 + random() }))
+    .sort((x, y) => y.key - x.key)
+    .map(({ item }) => item);
+
+  const goal = Math.min(MAX_PINS, ordered.length);
   let picked: Destination[] = [];
 
   for (const spacing of SPACING_STEPS) {
     picked = [];
 
-    for (const item of inBounds) {
+    for (const item of ordered) {
       if (picked.length === MAX_PINS) break;
 
       const farEnough = picked.every(
@@ -162,13 +251,25 @@ function pickPins(): Destination[] {
 
 type IndonesiaPinMapProps = {
   onOpen: (item: Destination) => void;
+  // Riwayat lihat & favorit dipakai agar pin condong ke destinasi yang disukai.
+  recentlyViewed?: number[];
+  favorites?: number[];
+  personalized?: boolean;
 };
 
 // Peta titik Indonesia dengan pin foto yang melayang.
-export default function IndonesiaPinMap({ onOpen }: IndonesiaPinMapProps) {
+export default function IndonesiaPinMap({
+  onOpen,
+  recentlyViewed = [],
+  favorites = [],
+  personalized = true,
+}: IndonesiaPinMapProps) {
   const { language } = useLanguage();
   const copy = COPY[language];
-  const pins = useMemo(pickPins, []);
+  const pins = useMemo(
+    () => pickPins(recentlyViewed, favorites, personalized),
+    [recentlyViewed, favorites, personalized]
+  );
   const { ref, inView } = useInView<HTMLDivElement>(0.25);
 
   const [active, setActive] = useState(0);

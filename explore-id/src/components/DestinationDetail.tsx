@@ -1,9 +1,5 @@
 import { useMemo } from "react";
 import { destinations, type Destination } from "../data/destinations";
-import {
-  destinationGuides,
-  defaultDestinationGuide,
-} from "../data/destinationGuides";
 import { destinationGallery } from "../data/destinationGallery";
 import { ticketInformation } from "../data/ticketInformation";
 import { useLanguage } from "../hooks/useLanguage";
@@ -12,7 +8,7 @@ import type { AppUser } from "../types";
 import DestinationGallery from "./DestinationGallery";
 import Reveal from "./Reveal";
 import ReviewsSection from "./ReviewsSection";
-import TravelGuide from "./TravelGuide";
+import PlaceGuide from "./PlaceGuide";
 import TravelPlanner from "./TravelPlanner";
 import WeatherSection from "./WeatherSection";
 
@@ -41,9 +37,6 @@ export default function DestinationDetail({
   onRequireLogin,
 }: DestinationDetailProps) {
   const { t } = useLanguage();
-
-  const guide =
-    destinationGuides[destination.id] || defaultDestinationGuide;
 
   const ticketInfo = ticketInformation[destination.id];
 
@@ -121,67 +114,6 @@ export default function DestinationDetail({
         </div>
       </div>
 
-      {/* DESTINATION OVERVIEW */}
-      <Reveal as="section" className="destination-info-section">
-        <div className="section-top">
-          <div>
-            <span className="eyebrow">{t.detail.overviewEyebrow}</span>
-            <h2>{t.detail.overviewTitle}</h2>
-            <p>{t.detail.overviewDesc(destination.name)}</p>
-          </div>
-        </div>
-
-        <div className="destination-info-grid">
-          <article className="destination-info-card">
-            <span className="info-card-icon">⌖</span>
-            <div>
-              <small>{t.detail.locationLabel}</small>
-              <h3>{destination.location}</h3>
-              <p>{t.detail.locationDesc}</p>
-            </div>
-          </article>
-
-          <article className="destination-info-card">
-            <span className="info-card-icon">✦</span>
-            <div>
-              <small>{t.detail.categoryLabel}</small>
-              <h3>{destination.category}</h3>
-              <p>{t.detail.categoryDesc}</p>
-            </div>
-          </article>
-
-          <article className="destination-info-card">
-            <span className="info-card-icon">◷</span>
-            <div>
-              <small>{t.detail.budgetLabel}</small>
-              <h3>{destination.price}</h3>
-              <p>{t.detail.budgetDesc}</p>
-            </div>
-          </article>
-        </div>
-
-        <div className="destination-coordinate">
-          <div>
-            <span className="eyebrow">{t.detail.coordinatesEyebrow}</span>
-            <h3>{t.detail.coordinatesTitle}</h3>
-            <p>
-              {t.detail.latitude}: {destination.position[0]}°
-              <br />
-              {t.detail.longitude}: {destination.position[1]}°
-            </p>
-          </div>
-
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${destination.position[0]},${destination.position[1]}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="detail-map-link"
-          >
-            {t.detail.viewOnMaps}
-          </a>
-        </div>
-      </Reveal>
-
       {/* ESTIMASI PERJALANAN */}
       <TravelPlanner destination={destination} />
 
@@ -225,8 +157,8 @@ export default function DestinationDetail({
         </Reveal>
       )}
 
-      {/* TRAVEL GUIDE */}
-      <TravelGuide destinationName={destination.name} guide={guide} />
+      {/* PANDUAN SINGKAT */}
+      <PlaceGuide destination={destination} />
 
       <div className="gallery-spacing">
         <DestinationGallery

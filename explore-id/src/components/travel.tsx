@@ -219,6 +219,29 @@ export function formatDuration(totalMinutes: number, language: Language) {
   return `± ${minutes} ${id ? "mnt" : "min"}`;
 }
 
+// Versi ringkas untuk label di bawah ikon kendaraan, mis. "9j 30m".
+export function formatDurationShort(totalMinutes: number, language: Language) {
+  const id = language === "Indonesia";
+  const step = totalMinutes < 120 ? 5 : totalMinutes < 720 ? 15 : totalMinutes < 2880 ? 30 : 60;
+  const minutes = Math.max(5, Math.round(totalMinutes / step) * step);
+
+  if (minutes >= 2880) {
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.round((minutes % 1440) / 60);
+
+    return `${days}${id ? "hr" : "d"}${hours ? ` ${hours}${id ? "j" : "h"}` : ""}`;
+  }
+
+  if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+
+    return `${hours}${id ? "j" : "h"}${rest ? ` ${rest}m` : ""}`;
+  }
+
+  return `${minutes}m`;
+}
+
 export function formatDistance(km: number) {
   const value = km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
 

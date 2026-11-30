@@ -1,6 +1,5 @@
 import "./App.css";
 import { useEffect, useMemo, useState } from "react";
-import AuthPage from "./AuthPage";
 import ProfilePage from "./ProfilePage";
 import { useAuth } from "./context/AuthContext";
 import { supabase } from "./lib/supabaseClient";
@@ -17,10 +16,9 @@ import Reveal, { prefersReducedMotion } from "./components/Reveal";
 import CommunitySection from "./components/CommunitySection";
 import FeaturedReviews from "./components/FeaturedReviews";
 import PageHeader from "./components/PageHeader";
-import ScribbleUnderline, {
-  ScribbleBurst,
-} from "./components/ScribbleUnderline";
+import ScribbleUnderline from "./components/ScribbleUnderline";
 import StatsBar from "./components/StatsBar";
+import AuthScreen from "./components/AuthScreen";
 import CurvedGallery from "./components/CurvedGallery";
 import EmptyState from "./components/EmptyState";
 import TripCta from "./components/TripCta";
@@ -366,6 +364,16 @@ function AppContent() {
       return;
     }
 
+    // Berpindah antara "masuk" dan "daftar" tidak menggulung halaman,
+    // supaya animasi panel tetap di tempatnya.
+    if (
+      (nextPage === "login" || nextPage === "register") &&
+      (page === "login" || page === "register")
+    ) {
+      setPage(nextPage);
+      return;
+    }
+
     setPage(nextPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -625,7 +633,7 @@ function AppContent() {
 
       <main>
         {(page === "login" || page === "register") && (
-          <AuthPage mode={page} onNavigate={(nextPage) => navigate(nextPage)} />
+          <AuthScreen mode={page} onNavigate={(nextPage) => navigate(nextPage)} />
         )}
 
         {page === "home" && (
@@ -661,33 +669,25 @@ function AppContent() {
                     fontWeight: 800,
                   }}
                 >
-                  <span className="hero-scribble-wrap">
-                    <span className="hero-interactive-word" aria-hidden="true">
-                      {Array.from(t.hero.wordTop).map((letter, index) => (
-                        <span className="hero-title-letter" key={`top-${index}`}>
-                          {letter}
-                        </span>
-                      ))}
-                    </span>
-
-                    <ScribbleBurst delay={700} />
+                  <span className="hero-interactive-word" aria-hidden="true">
+                    {Array.from(t.hero.wordTop).map((letter, index) => (
+                      <span className="hero-title-letter" key={`top-${index}`}>
+                        {letter}
+                      </span>
+                    ))}
                   </span>
 
                   <br />
 
-                  <span className="hero-scribble-wrap">
-                    <span className="hero-interactive-word" aria-hidden="true">
-                      {Array.from(t.hero.wordBottom).map((letter, index) => (
-                        <span
-                          className="hero-title-letter"
-                          key={`bottom-${index}`}
-                        >
-                          {letter}
-                        </span>
-                      ))}
-                    </span>
-
-                    <ScribbleUnderline delay={1000} />
+                  <span className="hero-interactive-word" aria-hidden="true">
+                    {Array.from(t.hero.wordBottom).map((letter, index) => (
+                      <span
+                        className="hero-title-letter"
+                        key={`bottom-${index}`}
+                      >
+                        {letter}
+                      </span>
+                    ))}
                   </span>
                 </h1>
 
@@ -790,7 +790,12 @@ function AppContent() {
             </Reveal>
 
             {/* PETA TITIK DENGAN PIN FOTO */}
-            <IndonesiaPinMap onOpen={openDetail} />
+            <IndonesiaPinMap
+              onOpen={openDetail}
+              recentlyViewed={recentlyViewed}
+              favorites={favorites}
+              personalized={personalizedContent}
+            />
 
             {/* GALERI MELENGKUNG */}
             <CurvedGallery items={recommendedHeroDestinations} onOpen={openDetail} />
@@ -1096,7 +1101,9 @@ function AppContent() {
         />
       )}
 
-      <SiteFooter onNavigate={navigate} />
+      {page !== "login" && page !== "register" && (
+        <SiteFooter onNavigate={navigate} />
+      )}
 
       {/* Menyambung ke halaman berikutnya */}
       <NextPagePanel page={page} onGo={navigate} />
