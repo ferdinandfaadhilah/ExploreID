@@ -37,7 +37,6 @@ type CurvedGalleryProps = {
 type GalleryState = {
   offset: number;
   dragging: boolean;
-  hover: boolean;
   lastX: number;
   lastTime: number;
   moved: number;
@@ -58,7 +57,6 @@ export default function CurvedGallery({ items, variant = "home", onOpen }: Curve
   const stateRef = useRef<GalleryState>({
     offset: 0,
     dragging: false,
-    hover: false,
     lastX: 0,
     lastTime: 0,
     moved: 0,
@@ -107,7 +105,8 @@ export default function CurvedGallery({ items, variant = "home", onOpen }: Curve
         // Inersia setelah drag dilepas.
         state.offset -= state.velocity * dt;
         state.velocity *= Math.pow(0.04, dt);
-      } else if (!state.dragging && !state.hover && !reduced && now > state.idleUntil) {
+      } else if (!state.dragging && !reduced && now > state.idleUntil) {
+        // Tetap berjalan walau kursor sedang menyentuh galeri.
         state.offset += SPEED * dt;
       }
 
@@ -306,12 +305,6 @@ export default function CurvedGallery({ items, variant = "home", onOpen }: Curve
           }}
           onPointerCancel={() => {
             stateRef.current.dragging = false;
-          }}
-          onMouseEnter={() => {
-            stateRef.current.hover = true;
-          }}
-          onMouseLeave={() => {
-            stateRef.current.hover = false;
           }}
         >
           {list.map((item, index) => {

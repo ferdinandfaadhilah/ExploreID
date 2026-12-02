@@ -1,5 +1,5 @@
 import { useLanguage } from "../hooks/useLanguage";
-import BallPit from "./BallPit";
+import TravelScene from "./TravelScene";
 import Reveal from "./Reveal";
 
 const COPY = {
@@ -21,7 +21,8 @@ type TripCtaProps = {
   onContinue: () => void;
 };
 
-// Penutup halaman: judul raksasa yang naik dari balik topeng + bola jatuh menumpuk.
+// Penutup halaman: judul raksasa yang naik dari balik topeng + adegan pesawat, kapal,
+// perahu, dan kendaraan darat yang bereaksi saat kursor / jari mendekat.
 export default function TripCta({ onContinue }: TripCtaProps) {
   const { language } = useLanguage();
   const copy = COPY[language];
@@ -46,7 +47,7 @@ export default function TripCta({ onContinue }: TripCtaProps) {
         </h2>
       </div>
 
-      <BallPit />
+      <TravelScene />
 
       <div className="trip-cta-actions">
         <button type="button" className="cta-pill" onClick={onContinue}>

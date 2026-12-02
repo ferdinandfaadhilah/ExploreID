@@ -5127,7 +5127,7 @@ html[data-theme="dark"] .travel-locate:hover:not(:disabled) {
   .curved-card { height: 340px; width: 62vw; }
 }
 
-/* ---------- Penutup halaman: bola hitam-putih jatuh menumpuk ---------- */
+/* ---------- Penutup halaman: adegan pesawat, kapal, perahu, dan kendaraan ---------- */
 /* Warna latar bisa diganti lewat 3 variabel --cta-1/2/3 di bawah ini. */
 .trip-cta {
   --cta-1: #d4f1fd;
@@ -5236,12 +5236,14 @@ html[data-theme="dark"] .travel-locate:hover:not(:disabled) {
   background-size: 100% 0.055em;
 }
 
-.ball-pit {
+.travel-scene {
   position: absolute;
   inset: 0;
   z-index: 1;
+  display: block;
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
 
 .trip-cta-actions {
@@ -6392,4 +6394,12 @@ html[data-theme="dark"] .auth-submit {
 .auth-social svg {
   width: 20px;
   height: 20px;
+}
+
+
+/* HP: tombol "Terus scroll" dinaikkan sedikit agar tidak menutupi jalan di adegan */
+@media (max-width: 640px) {
+  .trip-cta-actions {
+    bottom: 82px;
+  }
 }
